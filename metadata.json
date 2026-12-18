@@ -1,0 +1,6 @@
+{
+  "name": "ArtifactAtlas",
+  "description": "A multilingual heritage and cultural portal exclusively celebrating Karnataka's heritage sites, monuments, classical and folk dance forms, and festivals with interactive Google Maps and a 5-line storyteller.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

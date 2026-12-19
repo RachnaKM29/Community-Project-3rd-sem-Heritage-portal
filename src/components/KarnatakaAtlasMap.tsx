@@ -8,11 +8,12 @@ import {
   useAdvancedMarkerRef,
   useMap,
 } from '@vis.gl/react-google-maps';
-import { ExternalLink, MapPin } from 'lucide-react';
+import { ExternalLink, Loader2 } from 'lucide-react';
 import { CategoryId, HeritageItem, LanguageCode } from '../types/heritage';
 import { LANGUAGES, UI_TEXT } from '../data/languages';
 
-const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || '';
+const BUILD_TIME_MAPS_KEY =
+  (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || '';
 
 const CATEGORY_PIN_COLORS: Record<CategoryId, { bg: string; border: string; glyph: string }> = {
   heritage: { bg: '#8B5E34', border: '#5D3D20', glyph: '#FAF9F6' },
@@ -131,7 +132,45 @@ export function KarnatakaAtlasMap({
 }: KarnatakaAtlasMapProps) {
   const t = UI_TEXT[language];
   const [mapFilter, setMapFilter] = useState<CategoryId | 'all'>('all');
+  const [apiKey, setApiKey] = useState<string>(BUILD_TIME_MAPS_KEY);
+  const [checkingKey, setCheckingKey] = useState<boolean>(!BUILD_TIME_MAPS_KEY);
+  const [useEmbedFallback, setUseEmbedFallback] = useState<boolean>(false);
+
   const langMeta = LANGUAGES.find((l) => l.code === language);
+
+  useEffect(() => {
+    const onQuotaOrAuthError = () => setUseEmbedFallback(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaOrAuthError);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaOrAuthError);
+  }, []);
+
+  // Fetch runtime Google Maps key from the server when not baked in at build time
+  useEffect(() => {
+    if (BUILD_TIME_MAPS_KEY) return;
+    let cancelled = false;
+
+    fetch('/api/config')
+      .then((res) => (res.ok ? res.json() : { mapsApiKey: '' }))
+      .then((data: { mapsApiKey?: string }) => {
+        if (cancelled) return;
+        const runtimeKey = (data.mapsApiKey || '').trim();
+        setApiKey(runtimeKey);
+        if (!runtimeKey) {
+          setUseEmbedFallback(true);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setUseEmbedFallback(true);
+      })
+      .finally(() => {
+        if (!cancelled) setCheckingKey(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const visibleItems =
     mapFilter === 'all' ? items : items.filter((i) => i.category === mapFilter);
@@ -139,6 +178,14 @@ export function KarnatakaAtlasMap({
     visibleItems.find((i) => i.id === selectedItemId) ?? visibleItems[0] ?? null;
 
   const activeCategoryColor = (cat: CategoryId) => CATEGORY_PIN_COLORS[cat].bg;
+
+  const embedQuery = selectedItem
+    ? `${selectedItem.title.en}, ${selectedItem.district}, Karnataka, India`
+    : 'Karnataka, India';
+  const embedZoom = selectedItemId ? 10 : 7;
+  const embedSrc = `https://maps.google.com/maps?q=${encodeURIComponent(
+    embedQuery,
+  )}&z=${embedZoom}&hl=${encodeURIComponent(langMeta?.mapLanguage ?? 'en')}&output=embed`;
 
   return (
     <section
@@ -194,49 +241,58 @@ export function KarnatakaAtlasMap({
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 border border-[#DCD6CA] bg-white">
           {/* Interactive Google Map */}
           <div className="lg:col-span-8 h-[420px] sm:h-[520px] relative bg-[#ECE8E0]">
-            {MAPS_API_KEY ? (
+            {checkingKey ? (
+              <div className="flex h-full w-full items-center justify-center gap-2 text-sm text-[#57534E]">
+                <Loader2 className="h-4 w-4 animate-spin text-[#1E3A5F]" />
+                <span>Loading Karnataka map…</span>
+              </div>
+            ) : apiKey && !useEmbedFallback ? (
               <APIProvider
-                apiKey={MAPS_API_KEY}
+                apiKey={apiKey}
                 libraries={['marker']}
                 language={langMeta?.mapLanguage ?? 'en'}
                 region="IN"
+                onError={() => setUseEmbedFallback(true)}
               >
-                <GoogleMap
-                  mapId="DEMO_MAP_ID"
-                  defaultCenter={KARNATAKA_CENTER}
-                  defaultZoom={7}
-                  gestureHandling="cooperative"
-                  mapTypeControl={false}
-                  streetViewControl={false}
-                  fullscreenControl={true}
-                  internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-                  className="w-full h-full"
-                >
-                  <MapViewportController selectedItem={selectedItem} />
-                  {visibleItems.map((item) => (
-                    <HeritageMapMarker
-                      key={item.id}
-                      item={item}
-                      language={language}
-                      isSelected={selectedItem?.id === item.id}
-                      onSelect={() =>
-                        onSelectItemId(selectedItemId === item.id ? null : item.id)
-                      }
-                      onOpenDetail={() => onOpenDetail(item)}
-                    />
-                  ))}
-                </GoogleMap>
+                <div style={{ width: '100%', height: '100%' }}>
+                  <GoogleMap
+                    mapId="DEMO_MAP_ID"
+                    defaultCenter={KARNATAKA_CENTER}
+                    defaultZoom={7}
+                    gestureHandling="cooperative"
+                    mapTypeControl={false}
+                    streetViewControl={false}
+                    fullscreenControl={true}
+                    internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+                    style={{ width: '100%', height: '100%' }}
+                  >
+                    <MapViewportController selectedItem={selectedItem} />
+                    {visibleItems.map((item) => (
+                      <HeritageMapMarker
+                        key={item.id}
+                        item={item}
+                        language={language}
+                        isSelected={selectedItem?.id === item.id}
+                        onSelect={() =>
+                          onSelectItemId(selectedItemId === item.id ? null : item.id)
+                        }
+                        onOpenDetail={() => onOpenDetail(item)}
+                      />
+                    ))}
+                  </GoogleMap>
+                </div>
               </APIProvider>
             ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center">
-                <MapPin className="h-8 w-8 text-[#8B5E34] mb-3" />
-                <h3 className="font-serif text-xl text-[#1C1917]">
-                  Karnataka Interactive Map
-                </h3>
-                <p className="mt-2 max-w-md text-sm text-[#57534E]">
-                  Google Maps API key is not configured in this environment. You can still inspect every Karnataka coordinate and open destinations directly in Google Maps from the directory.
-                </p>
-              </div>
+              <iframe
+                key={`${selectedItem?.id ?? 'karnataka'}-${language}`}
+                title={selectedItem ? selectedItem.title[language] : 'Karnataka Interactive Map'}
+                src={embedSrc}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+                className="w-full h-full border-0"
+                style={{ width: '100%', height: '100%' }}
+              />
             )}
           </div>
 

@@ -39,6 +39,12 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
+  app.get('/api/config', (_req, res) => {
+    const mapsApiKey =
+      process.env.VITE_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '';
+    res.json({ mapsApiKey });
+  });
+
   app.post('/api/tts', async (req, res) => {
     try {
       if (!process.env.GEMINI_API_KEY) {

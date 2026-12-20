@@ -6,6 +6,8 @@ import { UI_TEXT } from '../data/languages';
 interface HeaderProps {
   language: LanguageCode;
   user: UserSession | null;
+  totalCount: number;
+  categoryCounts: Record<CategoryId, number>;
   onSelectCategory: (category: CategoryId | 'all') => void;
   onOpenAuth: () => void;
   onSignOut: () => void;
@@ -14,6 +16,8 @@ interface HeaderProps {
 export function Header({
   language,
   user,
+  totalCount,
+  categoryCounts,
   onSelectCategory,
   onOpenAuth,
   onSignOut,
@@ -83,10 +87,10 @@ export function Header({
                   className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-[#1C1917] hover:bg-[#F2EFE9] transition-colors cursor-pointer"
                 >
                   <span>{t.allEntries}</span>
-                  <span className="text-xs text-[#78716C] tabular-nums">16</span>
+                  <span className="text-xs text-[#78716C] tabular-nums">{totalCount}</span>
                 </button>
                 <div className="my-1 border-t border-[#F0ECE4]" />
-                {(['heritage', 'monuments', 'dance', 'festivals'] as CategoryId[]).map(
+                {(['heritage', 'monuments', 'dance', 'festivals', 'paintings'] as CategoryId[]).map(
                   (cat) => (
                     <button
                       key={cat}
@@ -97,7 +101,7 @@ export function Header({
                     >
                       <span>{t.categories[cat]}</span>
                       <span className="text-xs text-[#78716C] tabular-nums">
-                        {cat === 'heritage' ? '5' : cat === 'festivals' ? '3' : '4'}
+                        {categoryCounts[cat]}
                       </span>
                     </button>
                   ),

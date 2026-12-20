@@ -9,7 +9,7 @@ export type LanguageCode =
   | 'ta'
   | 'te';
 
-export type CategoryId = 'heritage' | 'monuments' | 'dance' | 'festivals';
+export type CategoryId = 'heritage' | 'monuments' | 'dance' | 'festivals' | 'paintings';
 
 export interface LanguageOption {
   code: LanguageCode;

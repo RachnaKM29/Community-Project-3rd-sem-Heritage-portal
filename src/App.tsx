@@ -129,6 +129,20 @@ export default function App() {
     });
   }, [selectedCategory, searchQuery, language]);
 
+  const categoryCounts = useMemo<Record<CategoryId, number>>(() => {
+    const counts: Record<CategoryId, number> = {
+      heritage: 0,
+      monuments: 0,
+      dance: 0,
+      festivals: 0,
+      paintings: 0,
+    };
+    for (const item of HERITAGE_ITEMS) {
+      counts[item.category] += 1;
+    }
+    return counts;
+  }, []);
+
   const featuredStoryItem = HERITAGE_ITEMS[storyIndex % HERITAGE_ITEMS.length];
 
   const handlePrevStory = () => {
@@ -183,6 +197,8 @@ export default function App() {
       <Header
         language={language}
         user={user}
+        totalCount={HERITAGE_ITEMS.length}
+        categoryCounts={categoryCounts}
         onSelectCategory={setSelectedCategory}
         onOpenAuth={() => setAuthModalOpen(true)}
         onSignOut={handleSignOut}
@@ -259,10 +275,9 @@ export default function App() {
           </div>
 
           {/* Quiet editorial summary ribbon below hero split */}
-          <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 border-y border-[#E5E0D8] divide-y sm:divide-y-0 sm:divide-x divide-[#E5E0D8]">
-            {(['heritage', 'monuments', 'dance', 'festivals'] as CategoryId[]).map(
+          <div className="mt-10 grid grid-cols-2 sm:grid-cols-5 border-y border-[#E5E0D8] divide-y sm:divide-y-0 sm:divide-x divide-[#E5E0D8]">
+            {(['heritage', 'monuments', 'dance', 'festivals', 'paintings'] as CategoryId[]).map(
               (cat) => {
-                const count = HERITAGE_ITEMS.filter((i) => i.category === cat).length;
                 return (
                   <button
                     key={cat}
@@ -276,7 +291,7 @@ export default function App() {
                     className="flex flex-col items-start px-5 py-4 text-left hover:bg-[#F3EFE8] transition-colors cursor-pointer"
                   >
                     <span className="font-serif text-2xl font-semibold text-[#1C1917] tabular-nums">
-                      0{count}
+                      {String(categoryCounts[cat]).padStart(2, '0')}
                     </span>
                     <span className="text-xs text-[#57534E] mt-0.5">
                       {t.categories[cat]}
@@ -333,7 +348,7 @@ export default function App() {
                 >
                   {t.allEntries}
                 </button>
-                {(['heritage', 'monuments', 'dance', 'festivals'] as CategoryId[]).map(
+                {(['heritage', 'monuments', 'dance', 'festivals', 'paintings'] as CategoryId[]).map(
                   (cat) => (
                     <button
                       key={cat}

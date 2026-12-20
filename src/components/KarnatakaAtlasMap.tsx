@@ -20,6 +20,7 @@ const CATEGORY_PIN_COLORS: Record<CategoryId, { bg: string; border: string; glyp
   monuments: { bg: '#1E3A5F', border: '#11223A', glyph: '#FAF9F6' },
   dance: { bg: '#8B3A2B', border: '#5E2419', glyph: '#FAF9F6' },
   festivals: { bg: '#2D5A3D', border: '#1A3824', glyph: '#FAF9F6' },
+  paintings: { bg: '#6B4E71', border: '#47304C', glyph: '#FAF9F6' },
 };
 
 const KARNATAKA_CENTER = { lat: 14.52, lng: 75.72 };
@@ -218,7 +219,7 @@ export function KarnatakaAtlasMap({
             >
               {t.allEntries}
             </button>
-            {(['heritage', 'monuments', 'dance', 'festivals'] as CategoryId[]).map(
+            {(['heritage', 'monuments', 'dance', 'festivals', 'paintings'] as CategoryId[]).map(
               (cat) => (
                 <button
                   key={cat}
@@ -373,7 +374,7 @@ export function KarnatakaAtlasMap({
 
             {/* Quiet legend */}
             <div className="px-5 py-3 border-t border-[#ECE7DE] bg-[#FAF9F6] flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#57534E]">
-              {(['heritage', 'monuments', 'dance', 'festivals'] as CategoryId[]).map(
+              {(['heritage', 'monuments', 'dance', 'festivals', 'paintings'] as CategoryId[]).map(
                 (cat) => (
                   <span key={cat} className="inline-flex items-center gap-1.5">
                     <span

@@ -1,10 +1,18 @@
 import { FeedbackEntry, HeritageItem } from '../types/heritage';
 import { HERITAGE_DANCES_AND_FESTIVALS } from './heritageArts';
+import { HERITAGE_MORE_FESTIVALS } from './heritageFestivals';
+import { HERITAGE_ADDITIONS } from './heritageMore';
+import { HERITAGE_ADDITIONS_TWO } from './heritageMoreTwo';
+import { HERITAGE_PAINTINGS } from './heritagePaintings';
 import { HERITAGE_SITES_AND_MONUMENTS } from './heritageSites';
 
 export const HERITAGE_ITEMS: HeritageItem[] = [
   ...HERITAGE_SITES_AND_MONUMENTS,
   ...HERITAGE_DANCES_AND_FESTIVALS,
+  ...HERITAGE_ADDITIONS,
+  ...HERITAGE_MORE_FESTIVALS,
+  ...HERITAGE_ADDITIONS_TWO,
+  ...HERITAGE_PAINTINGS,
 ];
 
 export const INITIAL_FEEDBACK: FeedbackEntry[] = [
